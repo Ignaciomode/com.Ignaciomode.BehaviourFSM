@@ -1,0 +1,31 @@
+{
+  "name": "BehaviourFSM.Editor.MCP",
+  "rootNamespace": "BehaviourFSM.Editor.MCP",
+  "references": [
+    "BehaviourFSM.Runtime",
+    "BehaviourFSM.Editor",
+    "MCPForUnity.Editor",
+    "MCPForUnity.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "Newtonsoft.Json.dll"
+  ],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "UNITY_MCP_AVAILABLE"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.coplaydev.unity-mcp",
+      "expression": "0.0.0",
+      "define": "UNITY_MCP_AVAILABLE"
+    }
+  ],
+  "noEngineReferences": false
+}

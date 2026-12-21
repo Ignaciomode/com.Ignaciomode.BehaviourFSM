@@ -214,10 +214,18 @@ namespace BehaviourFSM.Editor
                 {
                     if (!isLive)
                     {
-                        var info = new Label("(Trigger)");
-                        info.style.fontSize = 10;
-                        info.style.color = new Color(0.6f, 0.6f, 0.64f);
-                        return info;
+                        var resetField = new EnumField("Reset", param.triggerResetMode)
+                        {
+                            tooltip = "WhenConsumed: stays set until a transition that checks it fires (Animator behaviour).\n"
+                                + "EndOfTick: cleared at the end of the Tick that first evaluates it, used or not."
+                        };
+                        resetField.labelElement.style.minWidth = 40;
+                        resetField.RegisterValueChangedCallback(evt =>
+                        {
+                            if (evt.newValue is TriggerResetMode mode)
+                                BehaviourGraphOperations.SetParameterDefault(_graph, param.name, mode);
+                        });
+                        return resetField;
                     }
                     var row = new VisualElement { style = { flexDirection = FlexDirection.Row, alignItems = Align.Center } };
                     bool active = bb.GetTrigger(param.name);

@@ -228,6 +228,29 @@ namespace BehaviourFSM.Editor
                 case BlackboardParameterType.Object:
                     def.defaultObject = ConvertToUnityObject(value, typeof(UnityEngine.Object));
                     break;
+                case BlackboardParameterType.Trigger:
+                    // A trigger has no default value, so its "default" is its reset mode.
+                    def.triggerResetMode = ConvertToTriggerResetMode(value, def.triggerResetMode);
+                    break;
+            }
+        }
+
+        private static TriggerResetMode ConvertToTriggerResetMode(object raw, TriggerResetMode fallback)
+        {
+            switch (raw)
+            {
+                case TriggerResetMode mode:
+                    return mode;
+                case bool b:
+                    return b ? TriggerResetMode.EndOfTick : TriggerResetMode.WhenConsumed;
+                case int i when Enum.IsDefined(typeof(TriggerResetMode), i):
+                    return (TriggerResetMode)i;
+                case long l when Enum.IsDefined(typeof(TriggerResetMode), (int)l):
+                    return (TriggerResetMode)(int)l;
+                case string s when Enum.TryParse<TriggerResetMode>(s, ignoreCase: true, out var parsed):
+                    return parsed;
+                default:
+                    return fallback;
             }
         }
 

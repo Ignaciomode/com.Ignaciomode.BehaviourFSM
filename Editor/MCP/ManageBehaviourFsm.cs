@@ -55,7 +55,7 @@ namespace BehaviourFSM.Editor.MCP
             [ToolParameter("Blackboard parameter type: Bool, Int, Float, Trigger, String, Vector3, Object", Required = false)]
             public string parameter_type { get; set; }
 
-            [ToolParameter("Value for parameter default, live parameter, or override", Required = false)]
+            [ToolParameter("Value for parameter default, live parameter, or override. For a Trigger parameter's default, the reset mode: WhenConsumed or EndOfTick", Required = false)]
             public object value { get; set; }
 
             [ToolParameter("Action or Condition class name (short or full)", Required = false)]
@@ -1003,6 +1003,7 @@ namespace BehaviourFSM.Editor.MCP
             BlackboardParameterType.String => param.defaultString,
             BlackboardParameterType.Vector3 => new { x = param.defaultVector3.x, y = param.defaultVector3.y, z = param.defaultVector3.z },
             BlackboardParameterType.Object => param.defaultObject != null ? AssetDatabase.GetAssetPath(param.defaultObject) : null,
+            BlackboardParameterType.Trigger => param.triggerResetMode.ToString(),
             _ => null
         };
 

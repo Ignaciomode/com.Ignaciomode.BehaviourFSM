@@ -1,6 +1,6 @@
 {
   "name": "com.ignaciomode.behaviourfsm",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "displayName": "Behaviour FSM",
   "description": "An Animator-style visual behaviour state machine for NPC AI with Blackboard parameters, Sub-State Machines, embedded SerializeReference actions/conditions, Play Mode live debugging, and optional Unity MCP integration.",
   "unity": "6000.0",

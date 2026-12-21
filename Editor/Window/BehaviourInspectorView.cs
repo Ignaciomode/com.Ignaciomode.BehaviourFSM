@@ -517,6 +517,19 @@ namespace BehaviourFSM.Editor
 
             switch (pType)
             {
+                case BlackboardParameterType.Bool:
+                {
+                    if (pc.comparison == ParameterComparison.Equals || pc.comparison == ParameterComparison.NotEquals)
+                    {
+                        var field = new Toggle("Value") { value = pc.boolValue };
+                        field.RegisterValueChangedCallback(evt =>
+                        {
+                            BehaviourGraphOperations.UpdateConditionFields(_graph, transitionId, condIndex, new Dictionary<string, object> { { "boolValue", evt.newValue } });
+                        });
+                        root.Add(field);
+                    }
+                    break;
+                }
                 case BlackboardParameterType.Int:
                 {
                     var field = new IntegerField("Value") { value = pc.intValue };
@@ -764,7 +777,11 @@ namespace BehaviourFSM.Editor
 
         private static List<ParameterComparison> GetValidComparisons(BlackboardParameterType type) => type switch
         {
-            BlackboardParameterType.Bool => new List<ParameterComparison> { ParameterComparison.IsTrue, ParameterComparison.IsFalse },
+            BlackboardParameterType.Bool => new List<ParameterComparison>
+            {
+                ParameterComparison.IsTrue, ParameterComparison.IsFalse,
+                ParameterComparison.Equals, ParameterComparison.NotEquals
+            },
             BlackboardParameterType.Int or BlackboardParameterType.Float => new List<ParameterComparison>
             {
                 ParameterComparison.Equals, ParameterComparison.NotEquals,

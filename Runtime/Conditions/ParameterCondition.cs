@@ -32,6 +32,9 @@ namespace BehaviourFSM
         public string parameterName = string.Empty;
         public BlackboardParameterType parameterType = BlackboardParameterType.Bool;
         public ParameterComparison comparison = ParameterComparison.IsTrue;
+
+        [Tooltip("Bool parameters only: the value Equals and NotEquals compare against.")]
+        public bool boolValue = true;
         public int intValue;
         public float floatValue;
         public string stringValue = string.Empty;
@@ -60,8 +63,8 @@ namespace BehaviourFSM
                     {
                         ParameterComparison.IsTrue => v,
                         ParameterComparison.IsFalse => !v,
-                        ParameterComparison.Equals => v,
-                        ParameterComparison.NotEquals => !v,
+                        ParameterComparison.Equals => v == boolValue,
+                        ParameterComparison.NotEquals => v != boolValue,
                         _ => v
                     };
                 }
@@ -140,7 +143,13 @@ namespace BehaviourFSM
 
             return parameterType switch
             {
-                BlackboardParameterType.Bool => $"{parameterName} is {(comparison == ParameterComparison.IsFalse ? "false" : "true")}",
+                BlackboardParameterType.Bool => comparison switch
+                {
+                    ParameterComparison.IsFalse => $"{parameterName} is false",
+                    ParameterComparison.Equals => $"{parameterName} == {(boolValue ? "true" : "false")}",
+                    ParameterComparison.NotEquals => $"{parameterName} != {(boolValue ? "true" : "false")}",
+                    _ => $"{parameterName} is true"
+                },
                 BlackboardParameterType.Trigger => $"Trigger: {parameterName}",
                 BlackboardParameterType.Int => $"{parameterName} {OpSymbol(comparison)} {intValue}",
                 BlackboardParameterType.Float => $"{parameterName} {OpSymbol(comparison)} {floatValue:0.##}",

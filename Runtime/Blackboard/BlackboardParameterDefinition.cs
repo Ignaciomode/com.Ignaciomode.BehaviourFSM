@@ -18,6 +18,9 @@ namespace BehaviourFSM
         public Vector3 defaultVector3;
         public UnityEngine.Object defaultObject;
 
+        [Tooltip("Trigger parameters only: when the trigger goes back to false on its own.")]
+        public TriggerResetMode triggerResetMode = TriggerResetMode.WhenConsumed;
+
         public BlackboardParameterDefinition Clone()
         {
             return new BlackboardParameterDefinition
@@ -29,7 +32,8 @@ namespace BehaviourFSM
                 defaultFloat = defaultFloat,
                 defaultString = defaultString,
                 defaultVector3 = defaultVector3,
-                defaultObject = defaultObject
+                defaultObject = defaultObject,
+                triggerResetMode = triggerResetMode
             };
         }
     }

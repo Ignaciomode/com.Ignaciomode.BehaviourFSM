@@ -21,6 +21,9 @@ namespace BehaviourFSM
         public float floatValue;
         public string stringValue = string.Empty;
         public Vector3 vector3Value;
+
+        [Tooltip("Object parameters only. Graph assets can't hold scene objects, so this is an asset or null; set scene objects from code with BehaviourMachineRunner.SetObject.")]
+        public UnityEngine.Object objectValue;
         public bool completeImmediately = true;
 
         public override void OnEnter(BehaviourContext ctx)
@@ -63,6 +66,9 @@ namespace BehaviourFSM
                 case BlackboardParameterType.Vector3:
                     bb.SetVector3(parameterName, vector3Value);
                     break;
+                case BlackboardParameterType.Object:
+                    bb.SetObject(parameterName, objectValue);
+                    break;
             }
         }
 
@@ -78,6 +84,7 @@ namespace BehaviourFSM
                 BlackboardParameterType.Trigger => $"Trigger {parameterName}",
                 BlackboardParameterType.String => $"{parameterName} = \"{stringValue}\"",
                 BlackboardParameterType.Vector3 => $"{parameterName} = {vector3Value}",
+                BlackboardParameterType.Object => $"{parameterName} = {(objectValue != null ? objectValue.name : "null")}",
                 _ => $"Set {parameterName}"
             };
         }

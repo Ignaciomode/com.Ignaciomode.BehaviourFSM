@@ -47,6 +47,7 @@ namespace BehaviourFSM
         {
             public TransitionData Source;
             public List<TransitionCondition> Conditions;
+            public bool TargetMissing;
         }
 
         private sealed class RuntimeState
@@ -78,6 +79,7 @@ namespace BehaviourFSM
         private readonly List<string> _activeMachineStack = new();
         private readonly List<TransitionRecord> _recentTransitions = new();
         private readonly HashSet<string> _firedTransitionsThisStep = new();
+        private readonly List<string> _transitionsWithMissingTarget = new();
 
         private RuntimeState _activeState;
         private float _totalRuntime;
@@ -92,6 +94,12 @@ namespace BehaviourFSM
         public float StateElapsedTime => _context.StateElapsedTime;
         public IReadOnlyList<string> ActiveMachineStack => _activeMachineStack;
         public IReadOnlyList<TransitionRecord> RecentTransitions => _recentTransitions;
+
+        /// <summary>
+        /// IDs of transitions whose target state or machine doesn't exist in the graph.
+        /// The runtime never takes them; the graph window's validation reports them as errors.
+        /// </summary>
+        public IReadOnlyList<string> TransitionsWithMissingTarget => _transitionsWithMissingTarget;
 
         public event Action<string, string> OnStateEntered;
         public event Action<string, string> OnStateExited;
@@ -173,6 +181,56 @@ namespace BehaviourFSM
                     }
                 }
             }
+
+            MarkTransitionsWithMissingTargets();
+        }
+
+        private void MarkTransitionsWithMissingTargets()
+        {
+            _transitionsWithMissingTarget.Clear();
+
+            foreach (var machine in _machines.Values)
+            {
+                MarkMissingTargets(machine.EntryTransitions, machine.Source.name, "Entry");
+                MarkMissingTargets(machine.AnyStateTransitions, machine.Source.name, "Any State");
+                foreach (var subRef in machine.SubMachineRefsByTargetId.Values)
+                    MarkMissingTargets(subRef.ExitTransitions, machine.Source.name, "Sub-State Machine exit");
+            }
+
+            foreach (var state in _states.Values)
+                MarkMissingTargets(state.Transitions, state.OwnerMachine.name, state.Source.name);
+        }
+
+        private void MarkMissingTargets(List<RuntimeTransition> transitions, string machineName, string sourceName)
+        {
+            for (int i = 0; i < transitions.Count; i++)
+            {
+                var transition = transitions[i];
+                if (IsTargetResolvable(transition.Source))
+                    continue;
+
+                transition.TargetMissing = true;
+                _transitionsWithMissingTarget.Add(transition.Source.id);
+                Debug.LogWarning(
+                    $"[BehaviourFSM] Transition '{transition.Source.id}' from '{sourceName}' in '{machineName}' on '{_graph.name}' " +
+                    $"points to a missing {transition.Source.targetKind} '{transition.Source.targetId}'. It will never be taken.");
+            }
+        }
+
+        private bool IsTargetResolvable(TransitionData data)
+        {
+            switch (data.targetKind)
+            {
+                case TransitionTargetKind.Exit:
+                    return true;
+                case TransitionTargetKind.State:
+                case TransitionTargetKind.ParentState:
+                    return !string.IsNullOrEmpty(data.targetId) && _states.ContainsKey(data.targetId);
+                case TransitionTargetKind.SubStateMachine:
+                    return !string.IsNullOrEmpty(data.targetId) && _machines.ContainsKey(data.targetId);
+                default:
+                    return false;
+            }
         }
 
         private static List<RuntimeTransition> CloneTransitions(List<TransitionData> sourceList)
@@ -245,6 +303,10 @@ namespace BehaviourFSM
             }
 
             EvaluateTransitions();
+
+            // Triggers marked EndOfTick were seen by this Tick's evaluation, so they don't
+            // carry over into a later state that happens to check them.
+            _context.Blackboard.ClearEndOfTickTriggers();
         }
 
         public void FixedTick(float fixedDeltaTime)
@@ -359,7 +421,7 @@ namespace BehaviourFSM
                 for (int t = 0; t < rtMachine.AnyStateTransitions.Count; t++)
                 {
                     var transition = rtMachine.AnyStateTransitions[t];
-                    if (_firedTransitionsThisStep.Contains(transition.Source.id))
+                    if (transition.TargetMissing || _firedTransitionsThisStep.Contains(transition.Source.id))
                         continue;
 
                     if (!transition.Source.canTransitionToSelf &&
@@ -385,7 +447,7 @@ namespace BehaviourFSM
                 for (int t = 0; t < transitions.Count; t++)
                 {
                     var transition = transitions[t];
-                    if (_firedTransitionsThisStep.Contains(transition.Source.id))
+                    if (transition.TargetMissing || _firedTransitionsThisStep.Contains(transition.Source.id))
                         continue;
 
                     if (EvaluateTransition(transition, isFromActiveState: true))
@@ -477,6 +539,16 @@ namespace BehaviourFSM
                     ExitMachineToParent(sourceMachineId, 0);
                     break;
             }
+
+            // Safety net: a transition must never leave the NPC without an active state
+            // (for example, a sub-state machine with no states). Fall back to the root's entry.
+            if (_activeState == null && IsRunning)
+            {
+                Debug.LogWarning($"[BehaviourFSM] Transition '{data.id}' on '{_graph.name}' left no active state. Re-entering the root machine.");
+                var root = _graph.GetRootMachine();
+                if (root != null)
+                    EnterMachine(root.id, 0);
+            }
         }
 
         private string ResolveTargetName(TransitionData data)
@@ -503,6 +575,8 @@ namespace BehaviourFSM
             for (int i = 0; i < rtMachine.EntryTransitions.Count; i++)
             {
                 var entryTransition = rtMachine.EntryTransitions[i];
+                if (entryTransition.TargetMissing)
+                    continue;
                 if (EvaluateConditionsOnly(entryTransition, _context))
                 {
                     ConsumeTriggers(entryTransition);
@@ -574,6 +648,8 @@ namespace BehaviourFSM
                 for (int i = 0; i < subRef.ExitTransitions.Count; i++)
                 {
                     var exitTransition = subRef.ExitTransitions[i];
+                    if (exitTransition.TargetMissing)
+                        continue;
                     if (EvaluateConditionsOnly(exitTransition, _context))
                     {
                         ConsumeTriggers(exitTransition);

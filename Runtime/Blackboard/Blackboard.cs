@@ -32,6 +32,7 @@ namespace BehaviourFSM
         private readonly Dictionary<string, Vector3> _vector3s = new();
         private readonly Dictionary<string, UnityEngine.Object> _objects = new();
         private readonly List<string> _orderedNames = new();
+        private readonly List<string> _endOfTickTriggers = new();
 
         public event Action<string> OnParameterChanged;
 
@@ -52,6 +53,7 @@ namespace BehaviourFSM
             _vector3s.Clear();
             _objects.Clear();
             _orderedNames.Clear();
+            _endOfTickTriggers.Clear();
 
             if (definitions != null)
             {
@@ -76,6 +78,8 @@ namespace BehaviourFSM
                             break;
                         case BlackboardParameterType.Trigger:
                             _bools[def.name] = false;
+                            if (def.triggerResetMode == TriggerResetMode.EndOfTick)
+                                _endOfTickTriggers.Add(def.name);
                             break;
                         case BlackboardParameterType.String:
                             _strings[def.name] = def.defaultString ?? string.Empty;
@@ -208,6 +212,27 @@ namespace BehaviourFSM
             _bools[name] = false;
             OnParameterChanged?.Invoke(name);
             return true;
+        }
+
+        /// <summary>
+        /// Reset mode of a Trigger parameter. Returns <see cref="TriggerResetMode.WhenConsumed"/>
+        /// for unknown names and non-trigger parameters.
+        /// </summary>
+        public TriggerResetMode GetTriggerResetMode(string name)
+        {
+            return !string.IsNullOrEmpty(name) && _endOfTickTriggers.Contains(name)
+                ? TriggerResetMode.EndOfTick
+                : TriggerResetMode.WhenConsumed;
+        }
+
+        /// <summary>
+        /// Clears every set trigger whose mode is <see cref="TriggerResetMode.EndOfTick"/>.
+        /// Called by <see cref="BehaviourRuntimeInstance.Tick"/> after transitions are evaluated.
+        /// </summary>
+        public void ClearEndOfTickTriggers()
+        {
+            for (int i = 0; i < _endOfTickTriggers.Count; i++)
+                ResetTrigger(_endOfTickTriggers[i]);
         }
 
         public string GetString(string name) => _strings.TryGetValue(name, out var val) ? val : string.Empty;
